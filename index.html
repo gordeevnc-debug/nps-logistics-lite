@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NPS Logistics — Калькулятор доставки из Китая в Москву</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        /* Тёмная тема и защита от горизонтального скролла */
+        body {
+            background-color: #090b10;
+            color: #f1f5f9;
+            overflow-x: hidden;
+        }
+
+        /* Скрываем стандартные стрелки числовых полей (используем кастомные неоновые степперы) */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        /* Пиксельный рендеринг для встроенных SVG-маскотов и фуры */
+        .pixel-svg {
+            shape-rendering: crispEdges;
+            image-rendering: pixelated;
+        }
+
+        /* Зелёная неоновая обводка для кнопок */
+        .neon-btn {
+            border: 1.5px solid #00ff88 !important;
+            box-shadow: 0 0 8px rgba(0, 255, 136, 0.35), inset 0 0 6px rgba(0, 255, 136, 0.08);
+            transition: all 0.2s ease;
+        }
+        .neon-btn:hover {
+            box-shadow: 0 0 16px rgba(0, 255, 136, 0.72), inset 0 0 10px rgba(0, 255, 136, 0.18);
+            background-color: rgba(0, 255, 136, 0.12) !important;
+            color: #00ff88 !important;
+        }
+
+        /* Карточки выбора способа доставки */
+        .method-card > div {
+            border: 1.5px solid #00ff88;
+            background-color: #11161f;
+            box-shadow: 0 0 8px rgba(0, 255, 136, 0.32), inset 0 0 6px rgba(0, 255, 136, 0.08);
+            transition: all 0.2s ease;
+        }
+        .method-card:hover > div {
+            box-shadow: 0 0 16px rgba(0, 255, 136, 0.7), inset 0 0 10px rgba(0, 255, 136, 0.18);
+            background-color: rgba(0, 255, 136, 0.06);
+        }
+        .method-card input:checked + div {
+            border: 1.5px solid #00ff88;
+            background: rgba(0, 255, 136, 0.12);
+            box-shadow: 0 0 18px rgba(0, 255, 136, 0.72), inset 0 0 10px rgba(0, 255, 136, 0.2);
+        }
+        .method-card input:checked + div .method-badge {
+            background-color: #00ff88;
+            color: #090b10;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.6);
+        }
+        .method-card input:checked + div .method-icon {
+            background-color: rgba(0, 255, 136, 0.18);
+            color: #00ff88;
+        }
+
+        /* Вкладки навигации */
+        .tab-btn {
+            border: 1.5px solid #00ff88;
+            box-shadow: 0 0 8px rgba(0, 255, 136, 0.35), inset 0 0 6px rgba(0, 255, 136, 0.08);
+            background-color: #11161f;
+            color: #cbd5e1;
+            transition: all 0.2s ease;
+        }
+        .tab-btn:hover {
+            box-shadow: 0 0 16px rgba(0, 255, 136, 0.72), inset 0 0 10px rgba(0, 255, 136, 0.18);
+            background-color: rgba(0, 255, 136, 0.1);
+            color: #00ff88;
+        }
+        .tab-btn.tab-active {
+            background: rgba(0, 255, 136, 0.14);
+            color: #00ff88;
+            border: 1.5px solid #00ff88;
+            box-shadow: 0 0 18px rgba(0, 255, 136, 0.72), inset 0 0 10px rgba(0, 255, 136, 0.2);
+        }
+
+        /* Поля ввода */
+        .dark-input {
+            background-color: #0d121a !important;
+            border: 1px solid #222c3c !important;
+            color: #f1f5f9 !important;
+            transition: all 0.2s ease;
+        }
+        .dark-input:focus {
+            border-color: #00ff88 !important;
+            box-shadow: 0 0 0 2px rgba(0, 255, 136, 0.18), 0 0 12px rgba(0, 255, 136, 0.35) !important;
+            outline: none !important;
+        }
+
+        /* Кастомные неоновые степперы */
+        .num-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+            width: 100%;
+        }
+        .num-wrap input[type="number"] {
+            width: 100%;
+        }
+        .neon-stepper {
+            display: inline-flex;
+            flex-direction: column;
+            gap: 2px;
+            margin-left: 6px;
+            flex-shrink: 0;
+        }
+        .neon-step-btn {
+            width: 24px;
+            height: 17px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            line-height: 1;
+            border-radius: 5px;
+            background-color: #0d121a;
+            color: #00ff88;
+            border: 1px solid #00ff88;
+            box-shadow: 0 0 6px rgba(0, 255, 136, 0.35);
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.15s ease;
+        }
+        .neon-step-btn:hover {
+            background-color: rgba(0, 255, 136, 0.18);
+            box-shadow: 0 0 12px rgba(0, 255, 136, 0.8);
+        }
+        .neon-step-btn:active {
+            transform: scale(0.92);
+            background-color: rgba(0, 255, 136, 0.3);
+        }
+
+        /* Анимации пиксельного маскота */
+        @keyframes mascotFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-3px); }
+        }
+        @keyframes mascotTeleportOut {
+            0% { transform: scale(1) rotate(0deg); opacity: 1; filter: brightness(1); }
+            50% { transform: scale(1.16, 0.2) rotate(-5deg); opacity: 0.92; filter: brightness(2.2) drop-shadow(0 0 12px rgba(0, 255, 136, 0.95)); }
+            100% { transform: scale(0.1, 0.05) rotate(8deg); opacity: 0; filter: brightness(2.8) drop-shadow(0 0 18px rgba(0, 255, 136, 1)); }
+        }
+        @keyframes mascotTeleportIn {
+            0% { transform: scale(0.1, 1.35) rotate(-8deg); opacity: 0; filter: brightness(2.8) drop-shadow(0 0 18px rgba(0, 255, 136, 1)); }
+            60% { transform: scale(1.07, 0.94) rotate(2deg); opacity: 1; filter: brightness(1.5) drop-shadow(0 0 10px rgba(0, 255, 136, 0.7)); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; filter: brightness(1); }
+        }
+        .mascot-idle { animation: mascotFloat 2.8s ease-in-out infinite; }
+        .mascot-teleport-out { animation: mascotTeleportOut 0.2s ease-in forwards; }
+        .mascot-teleport-in { animation: mascotTeleportIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+        /* Облачко подсказки маскота */
+        .mascot-bubble {
+            position: relative;
+            background-color: #141a24;
+            border: 1.5px solid #00ff88;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.25), inset 0 0 6px rgba(0, 255, 136, 0.06);
+        }
+        .mascot-bubble::before {
+            content: '';
+            position: absolute;
+            left: -7px;
+            top: 24px;
+            width: 12px;
+            height: 12px;
+            background: #141a24;
+            border-left: 1.5px solid #00ff88;
+            border-bottom: 1.5px solid #00ff88;
+            transform: rotate(45deg);
+            border-radius: 2px;
+        }
+
+        @keyframes cursorBlink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+        .typing-cursor::after {
+            content: '▌';
+            color: #00ff88;
+            margin-left: 2px;
+            animation: cursorBlink 0.7s infinite;
+        }
+
+        @keyframes toastSlideIn {
+            from { opacity: 0; transform: translate(-50%, 16px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .toast-show { animation: toastSlideIn 0.25s ease-out forwards; }
+
+        /* Стартовый экран загрузки */
+        #splash-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background:
+                radial-gradient(circle at 50% 45%, rgba(0, 255, 136, 0.14), transparent 58%),
+                #090b10;
+            transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        #splash-screen.splash-exit {
+            opacity: 0;
+            transform: translateY(-28px) scale(1.03);
+            pointer-events: none;
+        }
+        @keyframes splashMascotIn {
+            0% { opacity: 0; transform: scale(0.76) translateY(18px); filter: drop-shadow(0 0 0 rgba(0, 255, 136, 0)); }
+            65% { opacity: 1; transform: scale(1.03) translateY(-2px); filter: drop-shadow(0 0 28px rgba(0, 255, 136, 0.45)); }
+            100% { opacity: 1; transform: scale(1) translateY(0); filter: drop-shadow(0 0 20px rgba(0, 255, 136, 0.32)); }
+        }
+        @keyframes splashLabelIn {
+            0% { opacity: 0; transform: translateY(14px); letter-spacing: 0.18em; }
+            100% { opacity: 1; transform: translateY(0); letter-spacing: 0.04em; }
+        }
+        .splash-mascot-anim { animation: splashMascotIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) both; }
+        .splash-label-anim { animation: splashLabelIn 0.85s 0.18s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+        /* Фоновый слой для быстрого проезда пиксельной фуры с прицепом */
+        #truck-bg-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            overflow: hidden;
+            opacity: 0.72;
+        }
+        .mini-truck {
+            position: fixed;
+            left: 0;
+            will-change: transform, opacity;
+            pointer-events: none;
+        }
+        .mini-truck--ltr {
+            filter: drop-shadow(0 0 8px rgba(0, 255, 136, 0.36));
+        }
+        .mini-truck--rtl {
+            transform: scaleX(-1);
+            filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.32));
+        }
+        @keyframes miniTruckDriveLtr {
+            0% {
+                transform: translate3d(var(--start-x, -260px), 0, 0);
+                opacity: 0;
+            }
+            8% {
+                opacity: var(--truck-opacity, 0.42);
+            }
+            92% {
+                opacity: var(--truck-opacity, 0.42);
+            }
+            100% {
+                transform: translate3d(var(--end-x, 120vw), 0, 0);
+                opacity: 0;
+            }
+        }
+        @keyframes miniTruckDriveRtl {
+            0% {
+                transform: translate3d(var(--start-x, 120vw), 0, 0) scaleX(-1);
+                opacity: 0;
+            }
+            8% {
+                opacity: var(--truck-opacity, 0.34);
+            }
+            92% {
+                opacity: var(--truck-opacity, 0.34);
+            }
+            100% {
+                transform: translate3d(var(--end-x, -260px), 0, 0) scaleX(-1);
+                opacity: 0;
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #truck-bg-layer {
+                display: none !important;
+            }
+        }
+
+        /* Поднимаем шапку, основной контент и футер над фоновым слоем фуры */
+        body > header,
+        body > main,
+        body > footer {
+            position: relative;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body class="bg-[#090b10] text-[#f1f5f9] font-sans min-h-screen flex flex-col antialiased selection:bg-[#00ff88]/20 selection:text-[#00ff88]">
+
+    <!-- ФОНОВЫЙ ТРАФИК МАЛЕНЬКИХ ПИКСЕЛЬНЫХ ФУР С ПРИЦЕПАМИ -->
+    <div id="truck-bg-layer" aria-hidden="true"></div>
+
+    <!-- ПОЛНОЭКРАННЫЙ СТАРТОВЫЙ ЭКРАН С ПИКСЕЛЬНЫМ МАСКОТОМ (БЕЗ НАДПИСИ) -->
+    <div id="splash-screen" role="dialog" aria-label="Загрузка NPS Logistics">
+        <button
+            type="button"
+            id="splash-skip-btn"
+            onclick="dismissSplash()"
+            class="neon-btn fixed top-5 right-5 px-4 py-2 rounded-xl bg-[#11161f]/90 text-[#00ff88] text-xs sm:text-sm font-bold cursor-pointer"
+        >
+            Пропустить
+        </button>
+
+        <div class="flex flex-col items-center justify-center px-6 text-center select-none">
+            <div class="splash-mascot-anim w-44 h-44 sm:w-56 sm:h-56 rounded-3xl bg-[#141a24] border-2 border-[#00ff88] shadow-[0_0_36px_rgba(0,255,136,0.35)] flex items-center justify-center overflow-hidden p-3">
+                <svg viewBox="0 0 32 34" class="pixel-svg w-full h-full block" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Пиксельный маскот NPS Logistics">
+                    <rect x="14" y="0" width="4" height="1" fill="#475569"/>
+                    <rect x="13" y="1" width="1" height="3" fill="#475569"/>
+                    <rect x="18" y="1" width="1" height="3" fill="#475569"/>
+                    <rect x="14" y="1" width="4" height="1" fill="#e2e8f0"/>
+                    <rect x="14" y="3" width="4" height="1" fill="#94a3b8"/>
+                    <rect x="15" y="4" width="2" height="2" fill="#cbd5e1"/>
+                    <rect x="11" y="6" width="12" height="1" fill="#1e293b"/>
+                    <rect x="8" y="7" width="18" height="2" fill="#1e293b"/>
+                    <rect x="6" y="9" width="22" height="3" fill="#1e293b"/>
+                    <rect x="5" y="12" width="25" height="9" fill="#1e293b"/>
+                    <rect x="6" y="21" width="23" height="5" fill="#1e293b"/>
+                    <rect x="8" y="26" width="19" height="3" fill="#1e293b"/>
+                    <rect x="11" y="29" width="13" height="2" fill="#1e293b"/>
+                    <rect x="14" y="31" width="7" height="1" fill="#1e293b"/>
+                    <rect x="11" y="7" width="12" height="2" fill="#f59e0b"/>
+                    <rect x="8" y="9" width="18" height="3" fill="#f59e0b"/>
+                    <rect x="7" y="12" width="22" height="9" fill="#f59e0b"/>
+                    <rect x="7" y="21" width="21" height="4" fill="#f59e0b"/>
+                    <rect x="9" y="25" width="17" height="3" fill="#f59e0b"/>
+                    <rect x="12" y="28" width="11" height="2" fill="#f59e0b"/>
+                    <rect x="15" y="30" width="5" height="1" fill="#f59e0b"/>
+                    <rect x="11" y="8" width="12" height="4" fill="#dc2626"/>
+                    <rect x="12" y="9" width="4" height="2" fill="#ef4444"/>
+                    <rect x="18" y="9" width="4" height="2" fill="#ef4444"/>
+                    <rect x="8" y="10" width="3" height="12" fill="#b91c1c"/>
+                    <rect x="9" y="11" width="2" height="10" fill="#ef4444"/>
+                    <rect x="7" y="15" width="2" height="7" fill="#dc2626"/>
+                    <rect x="9" y="22" width="2" height="3" fill="#991b1b"/>
+                    <rect x="23" y="10" width="4" height="13" fill="#b91c1c"/>
+                    <rect x="24" y="11" width="2" height="11" fill="#ef4444"/>
+                    <rect x="26" y="15" width="2" height="8" fill="#dc2626"/>
+                    <rect x="22" y="21" width="3" height="5" fill="#dc2626"/>
+                    <rect x="23" y="25" width="2" height="2" fill="#991b1b"/>
+                    <rect x="11" y="12" width="12" height="14" fill="#fbbf24"/>
+                    <rect x="10" y="14" width="14" height="10" fill="#fbbf24"/>
+                    <rect x="12" y="26" width="10" height="2" fill="#fbbf24"/>
+                    <rect x="14" y="28" width="6" height="1" fill="#fbbf24"/>
+                    <rect x="12" y="12" width="5" height="2" fill="#fde047"/>
+                    <rect x="12" y="14" width="3" height="1" fill="#b91c1c"/>
+                    <rect x="19" y="14" width="3" height="1" fill="#b91c1c"/>
+                    <rect x="13" y="16" width="2" height="3" fill="#0f172a"/>
+                    <rect x="19" y="16" width="2" height="3" fill="#0f172a"/>
+                    <rect x="13" y="16" width="1" height="1" fill="#ffffff"/>
+                    <rect x="19" y="16" width="1" height="1" fill="#ffffff"/>
+                    <rect x="16" y="19" width="2" height="2" fill="#dc2626"/>
+                    <rect x="16" y="19" width="1" height="1" fill="#f87171"/>
+                    <rect x="13" y="22" width="1" height="1" fill="#0f172a"/>
+                    <rect x="14" y="23" width="6" height="1" fill="#0f172a"/>
+                    <rect x="20" y="22" width="1" height="1" fill="#0f172a"/>
+                    <rect x="14" y="24" width="1" height="2" fill="#ffffff"/>
+                    <rect x="14" y="25" width="1" height="1" fill="#e2e8f0"/>
+                    <rect x="4" y="7" width="1" height="5" fill="#1e293b"/>
+                    <rect x="5" y="8" width="1" height="4" fill="#93c5fd"/>
+                    <rect x="4" y="6" width="1" height="1" fill="#64748b"/>
+                    <rect x="1" y="12" width="7" height="13" fill="#1e293b"/>
+                    <rect x="2" y="13" width="5" height="11" fill="#60a5fa"/>
+                    <rect x="2" y="13" width="2" height="11" fill="#bfdbfe"/>
+                    <rect x="6" y="13" width="1" height="11" fill="#2563eb"/>
+                    <rect x="3" y="14" width="2" height="2" fill="#1e3a8a"/>
+                    <rect x="3" y="21" width="2" height="2" fill="#1e3a8a"/>
+                    <rect x="3" y="17" width="1" height="1" fill="#1e293b"/>
+                    <rect x="5" y="17" width="1" height="1" fill="#1e293b"/>
+                    <rect x="3" y="19" width="1" height="1" fill="#1e293b"/>
+                    <rect x="5" y="19" width="1" height="1" fill="#1e293b"/>
+                    <rect x="6" y="17" width="2" height="4" fill="#1e293b"/>
+                    <rect x="6" y="18" width="2" height="2" fill="#fbbf24"/>
+                    <rect x="7" y="18" width="1" height="1" fill="#fde047"/>
+                </svg>
+            </div>
+
+            <div class="splash-label-anim mt-6">
+                <div class="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#f1f5f9]">
+                    NPS <span class="text-[#00ff88] drop-shadow-[0_0_16px_rgba(0,255,136,0.65)]">Logistics</span>
+                </div>
+                <div class="text-xs sm:text-sm text-[#94a3b8] font-medium mt-2">
+                    Доставка из Китая в Москву
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ШАПКА -->
+    <header class="sticky top-0 z-40 bg-[#11161f]/95 backdrop-blur-md border-b border-[#222c3c] shadow-lg shadow-black/30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-white border border-[#00ff88] shadow-[0_0_10px_rgba(0,255,136,0.3)] flex items-center justify-center overflow-hidden shrink-0">
+                    <img
+                        src="Nps Logistics_ Ретро-маскот с телефоном.png"
+                        alt="NPS Logistics"
+                        class="w-full h-full object-contain p-0.5"
+                        onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                    >
+                    <div style="display: none;" class="w-full h-full items-center justify-center bg-[#141a24] p-1">
+                        <svg viewBox="0 0 32 34" class="pixel-svg w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="14" y="1" width="4" height="3" fill="#cbd5e1"/>
+                            <rect x="8" y="8" width="18" height="20" fill="#f59e0b"/>
+                            <rect x="10" y="9" width="14" height="5" fill="#dc2626"/>
+                            <rect x="12" y="14" width="10" height="12" fill="#fbbf24"/>
+                            <rect x="13" y="16" width="2" height="3" fill="#0f172a"/>
+                            <rect x="19" y="16" width="2" height="3" fill="#0f172a"/>
+                            <rect x="16" y="19" width="2" height="2" fill="#dc2626"/>
+                            <rect x="14" y="24" width="1" height="2" fill="#ffffff"/>
+                            <rect x="2" y="12" width="6" height="12" fill="#60a5fa"/>
+                        </svg>
+                    </div>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-[#f1f5f9] leading-tight">
+                        NPS <span class="text-[#00ff88] drop-shadow-[0_0_8px_rgba(0,255,136,0.45)]">Logistics</span>
+                    </h1>
+                    <p class="text-xs text-[#94a3b8] font-medium leading-tight">
+                        Калькулятор доставки из Китая в Москву
+                    </p>
+                </div>
+            </div>
+
+            <!-- Синхронизированные курсы валют в шапке -->
+            <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                <label class="flex items-center gap-2 bg-[#0d121a] border border-[#222c3c] rounded-xl px-3 py-1.5 focus-within:border-[#00ff88] focus-within:shadow-[0_0_10px_rgba(0,255,136,0.35)] transition">
+                    <span class="text-xs font-bold text-[#94a3b8] whitespace-nowrap">USD (₽)</span>
+                    <div class="num-wrap">
+                        <input
+                            id="header-usd-rate"
+                            type="number"
+                            step="0.01"
+                            min="0.01"
+                            value="94.85"
+                            class="w-20 bg-transparent text-sm font-bold text-[#f1f5f9] outline-none text-right"
+                            aria-label="Курс доллара в рублях"
+                        >
+                        <div class="neon-stepper" data-target="header-usd-rate" data-step="0.05" data-min="0.01" data-decimals="2">
+                            <button type="button" class="neon-step-btn step-up" aria-label="Увеличить курс USD">▲</button>
+                            <button type="button" class="neon-step-btn step-down" aria-label="Уменьшить курс USD">▼</button>
+                        </div>
+                    </div>
+                </label>
+
+                <label class="flex items-center gap-2 bg-[#0d121a] border border-[#222c3c] rounded-xl px-3 py-1.5 focus-within:border-[#00ff88] focus-within:shadow-[0_0_10px_rgba(0,255,136,0.35)] transition">
+                    <span class="text-xs font-bold text-[#94a3b8] whitespace-nowrap">CNY (₽)</span>
+                    <div class="num-wrap">
+                        <input
+                            id="header-cny-rate"
+                            type="number"
+                            step="0.01"
+                            min="0.01"
+                            value="14.35"
+                            class="w-20 bg-transparent text-sm font-bold text-[#f1f5f9] outline-none text-right"
+                            aria-label="Курс юаня в рублях"
+                        >
+                        <div class="neon-stepper" data-target="header-cny-rate" data-step="0.05" data-min="0.01" data-decimals="2">
+                            <button type="button" class="neon-step-btn step-up" aria-label="Увеличить курс CNY">▲</button>
+                            <button type="button" class="neon-step-btn step-down" aria-label="Уменьшить курс CNY">▼</button>
+                        </div>
+                    </div>
+                </label>
+            </div>
+        </div>
+    </header>
+
+    <!-- ОСНОВНОЙ КОНТЕНТ -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+        <!-- НАВИГАЦИЯ -->
+        <nav class="bg-[#11161f] p-2 rounded-2xl shadow-lg shadow-black/20 border border-[#222c3c] inline-flex flex-wrap sm:flex-nowrap gap-2 w-full sm:w-auto" aria-label="Разделы калькулятора">
+            <button
+                type="button"
+                id="tab-params-btn"
+                onclick="switchTab('params')"
+                class="tab-btn tab-active flex-1 sm:flex-none px-4 sm:px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+            >
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                </svg>
+                <span>Параметры груза</span>
+            </button>
+
+            <button
+                type="button"
+                id="tab-rates-btn"
+                onclick="switchTab('rates')"
+                class="tab-btn flex-1 sm:flex-none px-4 sm:px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+            >
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+                </svg>
+                <span>Свои тарифы и курс</span>
+            </button>
+
+            <button
+                type="button"
+                id="tab-cart-btn"
+                onclick="switchTab('cart')"
+                class="tab-btn flex-1 sm:flex-none px-4 sm:px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+            >
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                </svg>
+                <span>Корзина</span>
+                <span id="cart-badge" class="ml-0.5 min-w-[20px] h-5 px-1.5 rounded-full text-xs font-bold bg-[#00ff88]/20 text-[#00ff88] border border-[#00ff88]/50 inline-flex items-center justify-center">0</span>
+            </button>
+        </nav>
+
+        <!-- СЕТКА -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- ЛЕВАЯ КОЛОНКА -->
+            <div class="lg:col-span-7 xl:col-span-8 space-y-6">
+
+                <!-- ВКЛАДКА 1: ПАРАМЕТРЫ ГРУЗА -->
+                <div id="tab-params" class="space-y-5">
+                    <div id="mascot-slot-params" class="min-h-[86px] flex items-center">
+                        <!-- ПИКСЕЛЬНЫЙ МАСКОТ-ПОМОЩНИК (БЕЗ НАДПИСИ И БЕЗ ЗВУКА) -->
+                        <div id="mascot-helper" class="flex items-center gap-3.5 w-full">
+                            <button
+                                type="button"
+                                id="mascot-btn"
+                                onclick="toggleMascotBubble()"
+                                title="Нажми, чтобы скрыть или показать подсказку"
+                                class="mascot-idle neon-btn shrink-0 w-[76px] h-[76px] rounded-2xl bg-[#141a24] hover:scale-105 active:scale-95 transition p-1 cursor-pointer flex items-center justify-center focus:outline-none"
+                                aria-label="Пиксельный помощник NPS Logistics"
+                            >
+                                <svg viewBox="0 0 32 34" class="pixel-svg w-full h-full block" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Пиксельный маскот с ретро-телефоном">
+                                    <rect x="14" y="0" width="4" height="1" fill="#475569"/>
+                                    <rect x="13" y="1" width="1" height="3" fill="#475569"/>
+                                    <rect x="18" y="1" width="1" height="3" fill="#475569"/>
+                                    <rect x="14" y="1" width="4" height="1" fill="#e2e8f0"/>
+                                    <rect x="14" y="3" width="4" height="1" fill="#94a3b8"/>
+                                    <rect x="15" y="4" width="2" height="2" fill="#cbd5e1"/>
+                                    <rect x="11" y="6" width="12" height="1" fill="#1e293b"/>
+                                    <rect x="8" y="7" width="18" height="2" fill="#1e293b"/>
+                                    <rect x="6" y="9" width="22" height="3" fill="#1e293b"/>
+                                    <rect x="5" y="12" width="25" height="9" fill="#1e293b"/>
+                                    <rect x="6" y="21" width="23" height="5" fill="#1e293b"/>
+                                    <rect x="8" y="26" width="19" height="3" fill="#1e293b"/>
+                                    <rect x="11" y="29" width="13" height="2" fill="#1e293b"/>
+                                    <rect x="14" y="31" width="7" height="1" fill="#1e293b"/>
+                                    <rect x="11" y="7" width="12" height="2" fill="#f59e0b"/>
+                                    <rect x="8" y="9" width="18" height="3" fill="#f59e0b"/>
+                                    <rect x="7" y="12" width="22" height="9" fill="#f59e0b"/>
+                                    <rect x="7" y="21" width="21" height="4" fill="#f59e0b"/>
+                                    <rect x="9" y="25" width="17" height="3" fill="#f59e0b"/>
+                                    <rect x="12" y="28" width="11" height="2" fill="#f59e0b"/>
+                                    <rect x="15" y="30" width="5" height="1" fill="#f59e0b"/>
+                                    <rect x="11" y="8" width="12" height="4" fill="#dc2626"/>
+                                    <rect x="12" y="9" width="4" height="2" fill="#ef4444"/>
+                                    <rect x="18" y="9" width="4" height="2" fill="#ef4444"/>
+                                    <rect x="8" y="10" width="3" height="12" fill="#b91c1c"/>
+                                    <rect x="9" y="11" width="2" height="10" fill="#ef4444"/>
+                                    <rect x="7" y="15" width="2" height="7" fill="#dc2626"/>
+                                    <rect x="9" y="22" width="2" height="3" fill="#991b1b"/>
+                                    <rect x="23" y="10" width="4" height="13" fill="#b91c1c"/>
+                                    <rect x="24" y="11" width="2" height="11" fill="#ef4444"/>
+                                    <rect x="26" y="15" width="2" height="8" fill="#dc2626"/>
+                                    <rect x="22" y="21" width="3" height="5" fill="#dc2626"/>
+                                    <rect x="23" y="25" width="2" height="2" fill="#991b1b"/>
+                                    <rect x="11" y="12" width="12" height="14" fill="#fbbf24"/>
+                                    <rect x="10" y="14" width="14" height="10" fill="#fbbf24"/>
+                                    <rect x="12" y="26" width="10" height="2" fill="#fbbf24"/>
+                                    <rect x="14" y="28" width="6" height="1" fill="#fbbf24"/>
+                                    <rect x="12" y="12" width="5" height="2" fill="#fde047"/>
+                                    <rect x="12" y="14" width="3" height="1" fill="#b91c1c"/>
+                                    <rect x="19" y="14" width="3" height="1" fill="#b91c1c"/>
+                                    <rect x="13" y="16" width="2" height="3" fill="#0f172a"/>
+                                    <rect x="19" y="16" width="2" height="3" fill="#0f172a"/>
+                                    <rect x="13" y="16" width="1" height="1" fill="#ffffff"/>
+                                    <rect x="19" y="16" width="1" height="1" fill="#ffffff"/>
+                                    <rect x="16" y="19" width="2" height="2" fill="#dc2626"/>
+                                    <rect x="16" y="19" width="1" height="1" fill="#f87171"/>
+                                    <g id="mascot-mouth-closed">
+                                        <rect x="13" y="22" width="1" height="1" fill="#0f172a"/>
+                                        <rect x="14" y="23" width="6" height="1" fill="#0f172a"/>
+                                        <rect x="20" y="22" width="1" height="1" fill="#0f172a"/>
+                                        <rect x="14" y="24" width="1" height="2" fill="#ffffff"/>
+                                        <rect x="14" y="25" width="1" height="1" fill="#e2e8f0"/>
+                                    </g>
+                                    <g id="mascot-mouth-open" style="display: none;">
+                                        <rect x="13" y="22" width="8" height="1" fill="#0f172a"/>
+                                        <rect x="13" y="23" width="1" height="3" fill="#0f172a"/>
+                                        <rect x="20" y="23" width="1" height="3" fill="#0f172a"/>
+                                        <rect x="14" y="26" width="6" height="1" fill="#0f172a"/>
+                                        <rect x="14" y="23" width="6" height="3" fill="#7f1d1d"/>
+                                        <rect x="14" y="23" width="1" height="2" fill="#ffffff"/>
+                                        <rect x="15" y="25" width="4" height="1" fill="#f43f5e"/>
+                                    </g>
+                                    <rect x="4" y="7" width="1" height="5" fill="#1e293b"/>
+                                    <rect x="5" y="8" width="1" height="4" fill="#93c5fd"/>
+                                    <rect x="4" y="6" width="1" height="1" fill="#64748b"/>
+                                    <rect x="1" y="12" width="7" height="13" fill="#1e293b"/>
+                                    <rect x="2" y="13" width="5" height="11" fill="#60a5fa"/>
+                                    <rect x="2" y="13" width="2" height="11" fill="#bfdbfe"/>
+                                    <rect x="6" y="13" width="1" height="11" fill="#2563eb"/>
+                                    <rect x="3" y="14" width="2" height="2" fill="#1e3a8a"/>
+                                    <rect x="3" y="21" width="2" height="2" fill="#1e3a8a"/>
+                                    <rect x="3" y="17" width="1" height="1" fill="#1e293b"/>
+                                    <rect x="5" y="17" width="1" height="1" fill="#1e293b"/>
+                                    <rect x="3" y="19" width="1" height="1" fill="#1e293b"/>
+                                    <rect x="5" y="19" width="1" height="1" fill="#1e293b"/>
+                                    <rect x="6" y="17" width="2" height="4" fill="#1e293b"/>
+                                    <rect x="6" y="18" width="2" height="2" fill="#fbbf24"/>
+                                    <rect x="7" y="18" width="1" height="1" fill="#fde047"/>
+                                </svg>
+                            </button>
+
+                            <div id="mascot-bubble" class="mascot-bubble rounded-2xl px-4 py-2.5 max-w-xl flex-1 transition-all duration-200">
+                                <div class="flex items-center justify-between gap-2 mb-1">
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#00ff88] inline-flex items-center gap-1.5">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#00ff88] shadow-[0_0_6px_#00ff88]"></span>
+                                        Помощник NPS
+                                    </span>
+                                    <div class="flex items-center gap-1.5">
+                                        <button
+                                            type="button"
+                                            onclick="toggleMascotBubble()"
+                                            title="Свернуть подсказку"
+                                            class="neon-btn w-6 h-6 rounded-lg bg-[#0d121a] text-[#00ff88] text-sm font-bold leading-none flex items-center justify-center cursor-pointer"
+                                            aria-label="Свернуть подсказку"
+                                        >×</button>
+                                    </div>
+                                </div>
+                                <p id="mascot-text" class="text-xs sm:text-sm text-[#f1f5f9] font-medium leading-snug min-h-[1.25rem]"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <section class="bg-[#11161f] rounded-2xl p-5 sm:p-6 shadow-lg shadow-black/25 border border-[#222c3c] space-y-6">
+                        <div>
+                            <label for="product-name" class="block text-sm font-semibold text-[#f1f5f9] mb-2">
+                                Название товара
+                            </label>
+                            <input
+                                id="product-name"
+                                type="text"
+                                placeholder="Например: Кроссовки или партия чехлов"
+                                class="dark-input w-full px-4 py-3 rounded-xl placeholder:text-[#64748b] text-sm font-medium"
+                            >
+                        </div>
+
+                        <div>
+                            <span class="block text-sm font-semibold text-[#f1f5f9] mb-2.5">
+                                Способ доставки
+                            </span>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                <label class="method-card cursor-pointer block">
+                                    <input type="radio" name="shipping-method" value="auto" class="sr-only" checked>
+                                    <div class="p-4 rounded-2xl h-full flex flex-col justify-between gap-3">
+                                        <div class="flex items-start justify-between gap-2">
+                                            <div class="flex items-center gap-3">
+                                                <div class="method-icon w-10 h-10 rounded-xl bg-[#0d121a] text-[#94a3b8] flex items-center justify-center shrink-0 transition">
+                                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 17a2 2 0 100 4 2 2 0 000-4zm10 0a2 2 0 100 4 2 2 0 000-4zM3 6h11v11H3V6zm11 4h4l3 3v4h-7v-7z"/>
+                                                    </svg>
+                                                </div>
+                                                <div>
+                                                    <div class="font-bold text-[#f1f5f9] text-sm">Автодоставка</div>
+                                                    <div class="text-xs text-[#94a3b8] font-medium">18–35 дней</div>
+                                                </div>
+                                            </div>
+                                            <span class="method-badge px-2.5 py-1 rounded-lg text-xs font-bold bg-[#0d121a] text-[#00ff88] border border-[#00ff88]/40 transition">
+                                                $6/кг
+                                            </span>
+                                        </div>
+                                    </div>
+                                </label>
+
+                                <label class="method-card cursor-pointer block">
+                                    <input type="radio" name="shipping-method" value="avia" class="sr-only">
+                                    <div class="p-4 rounded-2xl h-full flex flex-col justify-between gap-3">
+                                        <div class="flex items-start justify-between gap-2">
+                                            <div class="flex items-center gap-3">
+                                                <div class="method-icon w-10 h-10 rounded-xl bg-[#0d121a] text-[#94a3b8] flex items-center justify-center shrink-0 transition">
+                                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                                                    </svg>
+                                                </div>
+                                                <div>
+                                                    <div class="font-bold text-[#f1f5f9] text-sm">Авиадоставка</div>
+                                                    <div class="text-xs text-[#94a3b8] font-medium">5–9 дней</div>
+                                                </div>
+                                            </div>
+                                            <span class="method-badge px-2.5 py-1 rounded-lg text-xs font-bold bg-[#0d121a] text-[#00ff88] border border-[#00ff88]/40 transition">
+                                                $40/кг
+                                            </span>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="cargo-weight" class="block text-sm font-semibold text-[#f1f5f9] mb-2">
+                                    Вес груза (кг)
+                                </label>
+                                <div class="num-wrap">
+                                    <div class="relative flex-1">
+                                        <input
+                                            id="cargo-weight"
+                                            type="number"
+                                            min="0.1"
+                                            step="0.1"
+                                            value="5"
+                                            class="dark-input w-full pl-4 pr-10 py-3 rounded-xl text-sm font-bold"
+                                        >
+                                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[#94a3b8] pointer-events-none">кг</span>
+                                    </div>
+                                    <div class="neon-stepper" data-target="cargo-weight" data-step="0.5" data-min="0.1" data-decimals="1">
+                                        <button type="button" class="neon-step-btn step-up" aria-label="Увеличить вес">▲</button>
+                                        <button type="button" class="neon-step-btn step-down" aria-label="Уменьшить вес">▼</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="product-price-cny" class="block text-sm font-semibold text-[#f1f5f9] mb-2">
+                                    Стоимость товара (¥ CNY)
+                                </label>
+                                <div class="num-wrap">
+                                    <div class="relative flex-1">
+                                        <input
+                                            id="product-price-cny"
+                                            type="number"
+                                            min="0"
+                                            step="10"
+                                            value="15000"
+                                            class="dark-input w-full pl-4 pr-10 py-3 rounded-xl text-sm font-bold"
+                                        >
+                                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#94a3b8] pointer-events-none">¥</span>
+                                    </div>
+                                    <div class="neon-stepper" data-target="product-price-cny" data-step="100" data-min="0" data-decimals="0">
+                                        <button type="button" class="neon-step-btn step-up" aria-label="Увеличить стоимость товара">▲</button>
+                                        <button type="button" class="neon-step-btn step-down" aria-label="Уменьшить стоимость товара">▼</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- ВКЛАДКА 2: СВОИ ТАРИФЫ И КУРС -->
+                <div id="tab-rates" class="hidden space-y-5">
+                    <div id="mascot-slot-rates" class="min-h-[86px] flex items-center"></div>
+
+                    <section class="bg-[#11161f] rounded-2xl p-5 sm:p-6 shadow-lg shadow-black/25 border border-[#222c3c] space-y-5">
+                        <div>
+                            <h2 class="text-lg font-bold text-[#f1f5f9]">Свои тарифы и курсы валют</h2>
+                            <p class="text-xs sm:text-sm text-[#94a3b8] mt-1">
+                                Изменения применяются мгновенно и синхронизируются с шапкой сайта и корзиной.
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="rate-per-kg" class="block text-sm font-semibold text-[#f1f5f9] mb-2">
+                                    Ставка доставки ($/кг)
+                                </label>
+                                <div class="num-wrap">
+                                    <div class="relative flex-1">
+                                        <input
+                                            id="rate-per-kg"
+                                            type="number"
+                                            min="0"
+                                            step="0.1"
+                                            value="6"
+                                            class="dark-input w-full pl-4 pr-14 py-3 rounded-xl text-sm font-bold"
+                                        >
+                                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[#94a3b8] pointer-events-none">$/кг</span>
+                                    </div>
+                                    <div class="neon-stepper" data-target="rate-per-kg" data-step="0.5" data-min="0" data-decimals="1">
+                                        <button type="button" class="neon-step-btn step-up" aria-label="Увеличить ставку доставки">▲</button>
+                                        <button type="button" class="neon-step-btn step-down" aria-label="Уменьшить ставку доставки">▼</button>
+                                    </div>
+                                </div>
+                                <p class="text-[11px] text-[#94a3b8] mt-1">Авто: $6/кг • Авиа: $40/кг</p>
+                            </div>
+
+                            <div>
+                                <label for="cdek-rate-usd" class="block text-sm font-semibold text-[#f1f5f9] mb-2">
+                                    Доставка СДЭК ($/кг)
+                                </label>
+                                <div class="num-wrap">
+                                    <div class="relative flex-1">
+                                        <input
+                                            id="cdek-rate-usd"
+                                            type="number"
+                                            min="0"
+                                            step="0.1"
+                                            value="0.5"
+                                            class="dark-input w-full pl-4 pr-14 py-3 rounded-xl text-sm font-bold"
+                                        >
+                                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[#94a3b8] pointer-events-none">$/кг</span>
+                                    </div>
+                                    <div class="neon-stepper" data-target="cdek-rate-usd" data-step="0.1" data-min="0" data-decimals="1">
+                                        <button type="button" class="neon-step-btn step-up" aria-label="Увеличить ставку СДЭК">▲</button>
+                                        <button type="button" class="neon-step-btn step-down" aria-label="Уменьшить ставку СДЭК">▼</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="china-delivery-cny" class="block text-sm font-semibold text-[#f1f5f9] mb-2">
+                                    Доставка по Китаю (¥)
+                                </label>
+                                <div class="num-wrap">
+                                    <div class="relative flex-1">
+                                        <input
+                                            id="china-delivery-cny"
+                                            type="number"
+                                            min="0"
+                                            step="1"
+                                            value="15"
+                                            class="dark-input w-full pl-4 pr-10 py-3 rounded-xl text-sm font-bold"
+                                        >
+                                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#94a3b8] pointer-events-none">¥</span>
+                                    </div>
+                                    <div class="neon-stepper" data-target="china-delivery-cny" data-step="5" data-min="0" data-decimals="0">
+                                        <button type="button" class="neon-step-btn step-up" aria-label="Увеличить доставку по Китаю">▲</button>
+                                        <button type="button" class="neon-step-btn step-down" aria-label="Уменьшить доставку по Китаю">▼</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="usd-rate" class="block text-sm font-semibold text-[#f1f5f9] mb-2">
+                                    Курс доллара (₽ за 1 $)
+                                </label>
+                                <div class="num-wrap">
+                                    <div class="relative flex-1">
+                                        <input
+                                            id="usd-rate"
+                                            type="number"
+                                            min="0.01"
+                                            step="0.01"
+                                            value="94.85"
+                                            class="dark-input w-full pl-4 pr-10 py-3 rounded-xl text-sm font-bold"
+                                        >
+                                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#94a3b8] pointer-events-none">₽</span>
+                                    </div>
+                                    <div class="neon-stepper" data-target="usd-rate" data-step="0.05" data-min="0.01" data-decimals="2">
+                                        <button type="button" class="neon-step-btn step-up" aria-label="Увеличить курс доллара">▲</button>
+                                        <button type="button" class="neon-step-btn step-down" aria-label="Уменьшить курс доллара">▼</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label for="cny-rate" class="block text-sm font-semibold text-[#f1f5f9] mb-2">
+                                    Курс юаня (₽ за 1 ¥)
+                                </label>
+                                <div class="num-wrap sm:max-w-[calc(50%-0.5rem)]">
+                                    <div class="relative flex-1">
+                                        <input
+                                            id="cny-rate"
+                                            type="number"
+                                            min="0.01"
+                                            step="0.01"
+                                            value="14.35"
+                                            class="dark-input w-full pl-4 pr-10 py-3 rounded-xl text-sm font-bold"
+                                        >
+                                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#94a3b8] pointer-events-none">₽</span>
+                                    </div>
+                                    <div class="neon-stepper" data-target="cny-rate" data-step="0.05" data-min="0.01" data-decimals="2">
+                                        <button type="button" class="neon-step-btn step-up" aria-label="Увеличить курс юаня">▲</button>
+                                        <button type="button" class="neon-step-btn step-down" aria-label="Уменьшить курс юаня">▼</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- ВКЛАДКА 3: КОРЗИНА -->
+                <div id="tab-cart" class="hidden space-y-5">
+                    <div id="mascot-slot-cart" class="min-h-[86px] flex items-center"></div>
+
+                    <section class="bg-[#11161f] rounded-2xl p-5 sm:p-6 shadow-lg shadow-black/25 border border-[#222c3c] space-y-5">
+                        <div>
+                            <h2 class="text-lg font-bold text-[#f1f5f9]">Корзина расчетов</h2>
+                            <p class="text-xs sm:text-sm text-[#94a3b8] mt-0.5">
+                                Все позиции автоматически пересчитываются при изменении курсов валют в шапке.
+                            </p>
+                        </div>
+
+                        <div id="cart-items-list" class="space-y-3"></div>
+
+                        <div id="cart-summary" class="hidden rounded-2xl bg-[#141a24] border border-[#222c3c] p-4 sm:p-5 space-y-4">
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+                                <div>
+                                    <div class="text-xs text-[#94a3b8] font-medium">Всего позиций</div>
+                                    <div id="cart-total-qty" class="text-lg font-extrabold text-[#f1f5f9]">0 шт.</div>
+                                </div>
+                                <div>
+                                    <div class="text-xs text-[#94a3b8] font-medium">Общий вес</div>
+                                    <div id="cart-total-weight" class="text-lg font-extrabold text-[#f1f5f9]">0 кг</div>
+                                </div>
+                                <div>
+                                    <div class="text-xs text-[#94a3b8] font-medium">Итого в ₽</div>
+                                    <div id="cart-total-rub" class="text-lg font-extrabold text-[#00ff88]">0 ₽</div>
+                                </div>
+                                <div>
+                                    <div class="text-xs text-[#94a3b8] font-medium">Итого в $</div>
+                                    <div id="cart-total-usd" class="text-lg font-extrabold text-[#cbd5e1]">$0.00</div>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row gap-2.5 pt-2 border-t border-[#222c3c]">
+                                <button
+                                    type="button"
+                                    onclick="copyCartSummary()"
+                                    class="neon-btn flex-1 px-4 py-2.5 rounded-xl bg-[#00ff88]/12 text-[#00ff88] text-sm font-bold cursor-pointer"
+                                >
+                                    Скопировать сводку корзины
+                                </button>
+                                <button
+                                    type="button"
+                                    onclick="downloadCartCsv()"
+                                    class="neon-btn flex-1 px-4 py-2.5 rounded-xl bg-[#141a24] text-[#f1f5f9] text-sm font-bold cursor-pointer"
+                                >
+                                    Скачать таблицу (.CSV)
+                                </button>
+                                <button
+                                    type="button"
+                                    onclick="clearCart()"
+                                    class="neon-btn px-4 py-2.5 rounded-xl bg-[#0d121a] text-rose-400 text-sm font-semibold cursor-pointer"
+                                >
+                                    Очистить корзину
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- ПРАВАЯ ЛИПКАЯ ПАНЕЛЬ РЕЗУЛЬТАТОВ -->
+            <aside class="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-24">
+                <div class="bg-[#11161f] rounded-2xl shadow-xl shadow-black/35 border border-[#222c3c] overflow-hidden">
+                    <div class="bg-gradient-to-br from-[#141a24] via-[#11161f] to-[#0d121a] border-b border-[#222c3c] text-[#f1f5f9] p-5 sm:p-6">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-[#00ff88]">
+                            ИТОГОВАЯ СТОИМОСТЬ ТОВАРА
+                        </div>
+                        <p class="text-xs text-[#94a3b8] mt-1">
+                            с учетом доставки по Китаю, до Москвы и СДЭК
+                        </p>
+
+                        <div class="mt-4">
+                            <div id="result-total-rub" class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-none text-[#00ff88] drop-shadow-[0_0_10px_rgba(0,255,136,0.3)]">
+                                0 ₽
+                            </div>
+                            <div id="result-total-usd" class="text-sm sm:text-base font-semibold text-[#cbd5e1] mt-2">
+                                ≈ $0.00
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-5 sm:p-6 space-y-4">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#94a3b8]">
+                            Детализация расходов
+                        </h3>
+
+                        <div class="space-y-3 text-sm">
+                            <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-[#222c3c]">
+                                <div>
+                                    <div class="font-semibold text-[#f1f5f9]">Стоимость товара</div>
+                                    <div id="detail-product-sub" class="text-xs text-[#94a3b8] mt-0.5">0 ₽ • $0.00</div>
+                                </div>
+                                <div id="detail-product-cny" class="font-bold text-[#f1f5f9] whitespace-nowrap">0 ¥</div>
+                            </div>
+
+                            <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-[#222c3c]">
+                                <div>
+                                    <div class="font-semibold text-[#f1f5f9]">Доставка по Китаю</div>
+                                    <div id="detail-china-sub" class="text-xs text-[#94a3b8] mt-0.5">0 ₽ • $0.00</div>
+                                </div>
+                                <div id="detail-china-cny" class="font-bold text-[#f1f5f9] whitespace-nowrap">15 ¥</div>
+                            </div>
+
+                            <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-[#222c3c]">
+                                <div>
+                                    <div class="font-semibold text-[#f1f5f9]">Международная доставка</div>
+                                    <div id="detail-intl-sub" class="text-xs text-[#94a3b8] mt-0.5">Авто • 5 кг × $6/кг</div>
+                                </div>
+                                <div class="text-right">
+                                    <div id="detail-intl-usd" class="font-bold text-[#f1f5f9] whitespace-nowrap">$0.00</div>
+                                    <div id="detail-intl-rub" class="text-xs text-[#94a3b8] whitespace-nowrap">0 ₽</div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="font-semibold text-[#f1f5f9]">Доставка СДЭК</div>
+                                    <div id="detail-cdek-sub" class="text-xs text-[#94a3b8] mt-0.5">5 кг × $0.5/кг</div>
+                                </div>
+                                <div class="text-right">
+                                    <div id="detail-cdek-usd" class="font-bold text-[#f1f5f9] whitespace-nowrap">$0.00</div>
+                                    <div id="detail-cdek-rub" class="text-xs text-[#94a3b8] whitespace-nowrap">0 ₽</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-3 space-y-2.5">
+                            <div>
+                                <label for="cart-label-input" class="sr-only">Метка для корзины</label>
+                                <input
+                                    id="cart-label-input"
+                                    type="text"
+                                    placeholder="Метка для корзины (необязательно)"
+                                    class="dark-input w-full px-3.5 py-2 rounded-xl placeholder:text-[#64748b] text-xs font-medium"
+                                >
+                            </div>
+
+                            <button
+                                type="button"
+                                onclick="addToCart()"
+                                class="neon-btn w-full py-3 px-4 rounded-xl bg-[#00ff88]/12 text-[#00ff88] font-bold text-sm active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                                </svg>
+                                <span>Добавить в корзину</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                onclick="copyCalculation()"
+                                class="neon-btn w-full py-2.5 px-4 rounded-xl bg-[#141a24] text-[#f1f5f9] font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                </svg>
+                                <span>Скопировать расчет</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                onclick="resetForm()"
+                                class="neon-btn w-full py-2.5 px-4 rounded-xl bg-[#0d121a] text-[#cbd5e1] font-semibold text-sm cursor-pointer"
+                            >
+                                Сбросить данные
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <!-- ФУТЕР -->
+    <footer class="mt-auto border-t border-[#222c3c] bg-[#11161f]">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 text-center text-xs sm:text-sm text-[#94a3b8] font-medium">
+            © 2026 NPS Logistics — Калькулятор доставки из Китая в Москву
+        </div>
+    </footer>
+
+    <!-- ТОСТ-УВЕДОМЛЕНИЕ -->
+    <div
+        id="toast"
+        class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#141a24] border border-[#00ff88] text-[#00ff88] shadow-[0_0_14px_rgba(0,255,136,0.4)] text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl pointer-events-none"
+        role="status"
+        aria-live="polite"
+    ></div>
+
+    <script>
+        const METHOD_PRESETS = {
+            auto: { label: 'Автодоставка', short: 'Авто', days: '18–35 дней', rateKg: 6 },
+            avia: { label: 'Авиадоставка', short: 'Авиа', days: '5–9 дней', rateKg: 40 }
+        };
+
+        const DEFAULTS = {
+            method: 'auto',
+            weight: 5,
+            productPriceCny: 15000,
+            cdekRateUsd: 0.5,
+            chinaDeliveryCny: 15,
+            usdRate: 94.85,
+            cnyRate: 14.35
+        };
+
+        const MASCOT_MESSAGES = {
+            params: 'Введи название, выбери Авто или Авиа, укажи вес и цену в юанях — я всё посчитаю!',
+            rates:  'Здесь можно поменять ставки $/кг, СДЭК, доставку по Китаю и курсы валют.',
+            cart:   'Проверь позиции, поменяй количество, скачай таблицу .CSV или очисти список.'
+        };
+
+        const CART_STORAGE_KEY = 'nps_logistics_cart';
+        let cartItems = [];
+        let currentTab = 'params';
+        let isMascotBubbleOpen = true;
+        let typingTimer = null;
+        let mouthTimer = null;
+        let speechEndTimer = null;
+        let toastTimer = null;
+        let latestCalculation = null;
+        let splashDismissed = false;
+        let splashTimer = null;
+        let trafficSpawnTimer = null;
+        let trafficInitialized = false;
+
+        const $ = (id) => document.getElementById(id);
+
+        function fmtNum(val, decimals = 0) {
+            const num = Number.isFinite(val) ? val : 0;
+            return num.toLocaleString('ru-RU', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+        const fmtRub = (val) => `${fmtNum(val, 0)} ₽`;
+        const fmtUsd = (val) => `$${fmtNum(val, 2)}`;
+        const fmtCny = (val) => `${fmtNum(val, 0)} ¥`;
+
+        function showToast(message) {
+            const toast = $('toast');
+            if (!toast) return;
+            toast.textContent = message;
+            toast.classList.remove('hidden', 'toast-show');
+            void toast.offsetWidth;
+            toast.classList.add('toast-show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+        }
+
+        function copyTextToClipboard(text, successMsg) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (err) {
+                showToast('Не удалось скопировать текст');
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        /* Пиксельный маскот: беззвучная речь (~5 сек) и анимация рта */
+        function setMouthOpen(open) {
+            const closed = $('mascot-mouth-closed');
+            const opened = $('mascot-mouth-open');
+            if (!closed || !opened) return;
+            closed.style.display = open ? 'none' : 'inline';
+            opened.style.display = open ? 'inline' : 'none';
+        }
+
+        function stopMascotSpeech() {
+            clearInterval(typingTimer);
+            clearInterval(mouthTimer);
+            clearTimeout(speechEndTimer);
+            setMouthOpen(false);
+            const textEl = $('mascot-text');
+            if (textEl) textEl.classList.remove('typing-cursor');
+        }
+
+        function mascotSpeak(message) {
+            const textEl = $('mascot-text');
+            if (!textEl) return;
+
+            stopMascotSpeech();
+            textEl.textContent = '';
+            textEl.classList.add('typing-cursor');
+
+            const durationMs = 5000;
+            const stepMs = Math.max(25, Math.floor(durationMs / Math.max(1, message.length)));
+            let idx = 0;
+            let mouthState = true;
+
+            setMouthOpen(true);
+            mouthTimer = setInterval(() => {
+                mouthState = !mouthState;
+                setMouthOpen(mouthState);
+            }, 160);
+
+            typingTimer = setInterval(() => {
+                idx++;
+                textEl.textContent = message.slice(0, idx);
+                if (idx >= message.length) clearInterval(typingTimer);
+            }, stepMs);
+
+            speechEndTimer = setTimeout(() => {
+                textEl.textContent = message;
+                clearInterval(typingTimer);
+                clearInterval(mouthTimer);
+                setMouthOpen(false);
+                textEl.classList.remove('typing-cursor');
+            }, durationMs);
+        }
+
+        function toggleMascotBubble() {
+            const bubble = $('mascot-bubble');
+            if (!bubble) return;
+            isMascotBubbleOpen = !isMascotBubbleOpen;
+            bubble.classList.toggle('hidden', !isMascotBubbleOpen);
+            if (!isMascotBubbleOpen) {
+                stopMascotSpeech();
+            } else {
+                mascotSpeak(MASCOT_MESSAGES[currentTab] || MASCOT_MESSAGES.params);
+            }
+        }
+
+        function teleportMascot(tab) {
+            const helper = $('mascot-helper');
+            const mascotBtn = $('mascot-btn');
+            const bubble = $('mascot-bubble');
+            const targetSlot = $('mascot-slot-' + tab);
+            const message = MASCOT_MESSAGES[tab] || MASCOT_MESSAGES.params;
+
+            if (!helper || !mascotBtn || !targetSlot) return;
+            if (helper.parentElement === targetSlot) {
+                mascotSpeak(message);
+                return;
+            }
+
+            stopMascotSpeech();
+            mascotBtn.classList.remove('mascot-idle', 'mascot-teleport-in');
+            mascotBtn.classList.add('mascot-teleport-out');
+            if (bubble) bubble.classList.add('opacity-0', 'scale-95');
+
+            setTimeout(() => {
+                targetSlot.appendChild(helper);
+                isMascotBubbleOpen = true;
+                if (bubble) bubble.classList.remove('hidden', 'opacity-0', 'scale-95');
+
+                mascotBtn.classList.remove('mascot-teleport-out');
+                void mascotBtn.offsetWidth;
+                mascotBtn.classList.add('mascot-teleport-in');
+
+                mascotSpeak(message);
+
+                setTimeout(() => {
+                    mascotBtn.classList.remove('mascot-teleport-in');
+                    mascotBtn.classList.add('mascot-idle');
+                }, 360);
+            }, 200);
+        }
+
+        function switchTab(tab) {
+            const isParams = tab === 'params';
+            const isRates = tab === 'rates';
+            const isCart = tab === 'cart';
+
+            $('tab-params').classList.toggle('hidden', !isParams);
+            $('tab-rates').classList.toggle('hidden', !isRates);
+            $('tab-cart').classList.toggle('hidden', !isCart);
+
+            $('tab-params-btn').classList.toggle('tab-active', isParams);
+            $('tab-rates-btn').classList.toggle('tab-active', isRates);
+            $('tab-cart-btn').classList.toggle('tab-active', isCart);
+
+            if (currentTab !== tab) {
+                currentTab = tab;
+                teleportMascot(tab);
+            }
+        }
+
+        function getSelectedMethod() {
+            const checked = document.querySelector('input[name="shipping-method"]:checked');
+            return checked ? checked.value : 'auto';
+        }
+
+        function readNum(id, fallback = 0) {
+            const el = $(id);
+            if (!el) return fallback;
+            const parsed = parseFloat(String(el.value).replace(',', '.'));
+            return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+        }
+
+        function calculate() {
+            const method = getSelectedMethod();
+            const preset = METHOD_PRESETS[method] || METHOD_PRESETS.auto;
+            const name = ($('product-name').value || '').trim();
+            const weight = Math.max(0, readNum('cargo-weight', DEFAULTS.weight));
+            const productPriceCny = Math.max(0, readNum('product-price-cny', 0));
+            const ratePerKg = Math.max(0, readNum('rate-per-kg', preset.rateKg));
+            const cdekRateUsd = Math.max(0, readNum('cdek-rate-usd', DEFAULTS.cdekRateUsd));
+            const chinaDeliveryCny = Math.max(0, readNum('china-delivery-cny', DEFAULTS.chinaDeliveryCny));
+            const usdRate = Math.max(0.01, readNum('usd-rate', DEFAULTS.usdRate));
+            const cnyRate = Math.max(0.01, readNum('cny-rate', DEFAULTS.cnyRate));
+
+            const productRub = productPriceCny * cnyRate;
+            const productUsd = productRub / usdRate;
+
+            const chinaRub = chinaDeliveryCny * cnyRate;
+            const chinaUsd = chinaRub / usdRate;
+
+            const intlUsd = weight * ratePerKg;
+            const intlRub = intlUsd * usdRate;
+
+            const cdekUsd = weight * cdekRateUsd;
+            const cdekRub = cdekUsd * usdRate;
+
+            const totalRub = productRub + chinaRub + intlRub + cdekRub;
+            const totalUsd = productUsd + chinaUsd + intlUsd + cdekUsd;
+
+            latestCalculation = {
+                name,
+                method,
+                methodLabel: preset.label,
+                methodShort: preset.short,
+                methodDays: preset.days,
+                weight,
+                productPriceCny,
+                productRub,
+                productUsd,
+                chinaDeliveryCny,
+                chinaRub,
+                chinaUsd,
+                ratePerKg,
+                intlUsd,
+                intlRub,
+                cdekRateUsd,
+                cdekUsd,
+                cdekRub,
+                usdRate,
+                cnyRate,
+                totalRub,
+                totalUsd
+            };
+
+            $('result-total-rub').textContent = fmtRub(totalRub);
+            $('result-total-usd').textContent = `≈ ${fmtUsd(totalUsd)}`;
+
+            $('detail-product-cny').textContent = fmtCny(productPriceCny);
+            $('detail-product-sub').textContent = `${fmtRub(productRub)} • ${fmtUsd(productUsd)}`;
+
+            $('detail-china-cny').textContent = fmtCny(chinaDeliveryCny);
+            $('detail-china-sub').textContent = `${fmtRub(chinaRub)} • ${fmtUsd(chinaUsd)}`;
+
+            $('detail-intl-sub').textContent = `${preset.short} • ${fmtNum(weight, 1)} кг × $${ratePerKg}/кг`;
+            $('detail-intl-usd').textContent = fmtUsd(intlUsd);
+            $('detail-intl-rub').textContent = fmtRub(intlRub);
+
+            $('detail-cdek-sub').textContent = `${fmtNum(weight, 1)} кг × $${cdekRateUsd}/кг`;
+            $('detail-cdek-usd').textContent = fmtUsd(cdekUsd);
+            $('detail-cdek-rub').textContent = fmtRub(cdekRub);
+
+            renderCart();
+        }
+
+        function copyCalculation() {
+            if (!latestCalculation) calculate();
+            const c = latestCalculation;
+            const title = c.name || `Товар (${fmtNum(c.weight, 1)} кг)`;
+            const text = [
+                'NPS Logistics — Расчет стоимости товара',
+                `Товар: ${title}`,
+                `Способ доставки: ${c.methodLabel} (${c.methodDays})`,
+                `Вес: ${fmtNum(c.weight, 1)} кг`,
+                `Стоимость товара: ${fmtCny(c.productPriceCny)} (${fmtRub(c.productRub)} / ${fmtUsd(c.productUsd)})`,
+                `Доставка по Китаю: ${fmtCny(c.chinaDeliveryCny)} (${fmtRub(c.chinaRub)} / ${fmtUsd(c.chinaUsd)})`,
+                `Международная доставка: ${fmtNum(c.weight, 1)} кг × $${c.ratePerKg}/кг = ${fmtUsd(c.intlUsd)} (${fmtRub(c.intlRub)})`,
+                `Доставка СДЭК: ${fmtNum(c.weight, 1)} кг × $${c.cdekRateUsd}/кг = ${fmtUsd(c.cdekUsd)} (${fmtRub(c.cdekRub)})`,
+                `Курсы: 1 USD = ${c.usdRate} ₽, 1 CNY = ${c.cnyRate} ₽`,
+                '------------------------------',
+                `ИТОГОВАЯ СТОИМОСТЬ ТОВАРА: ${fmtRub(c.totalRub)} (${fmtUsd(c.totalUsd)})`
+            ].join('\n');
+
+            copyTextToClipboard(text, 'Расчет скопирован в буфер обмена');
+        }
+
+        function resetForm() {
+            $('product-name').value = '';
+            $('cart-label-input').value = '';
+            const autoRadio = document.querySelector('input[name="shipping-method"][value="auto"]');
+            if (autoRadio) autoRadio.checked = true;
+            $('cargo-weight').value = DEFAULTS.weight;
+            $('product-price-cny').value = DEFAULTS.productPriceCny;
+            $('rate-per-kg').value = METHOD_PRESETS.auto.rateKg;
+            $('cdek-rate-usd').value = DEFAULTS.cdekRateUsd;
+            $('china-delivery-cny').value = DEFAULTS.chinaDeliveryCny;
+
+            $('usd-rate').value = DEFAULTS.usdRate;
+            $('header-usd-rate').value = DEFAULTS.usdRate;
+            $('cny-rate').value = DEFAULTS.cnyRate;
+            $('header-cny-rate').value = DEFAULTS.cnyRate;
+
+            calculate();
+            showToast('Данные сброшены к значениям по умолчанию');
+        }
+
+        /* Корзина и localStorage */
+        function loadCart() {
+            try {
+                const raw = localStorage.getItem(CART_STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                cartItems = Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                cartItems = [];
+            }
+        }
+
+        function saveCart() {
+            try {
+                localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
+            } catch (e) {}
+        }
+
+        function addToCart() {
+            if (!latestCalculation) calculate();
+            const c = latestCalculation;
+            const label = ($('cart-label-input').value || '').trim();
+            const itemName = label || c.name || `Товар (${c.methodShort}, ${fmtNum(c.weight, 1)} кг)`;
+
+            cartItems.push({
+                id: Date.now() + '-' + Math.random().toString(16).slice(2, 6),
+                name: itemName,
+                methodLabel: c.methodLabel,
+                methodDays: c.methodDays,
+                weight: c.weight,
+                productPriceCny: c.productPriceCny,
+                chinaDeliveryCny: c.chinaDeliveryCny,
+                ratePerKg: c.ratePerKg,
+                cdekRateUsd: c.cdekRateUsd,
+                qty: 1
+            });
+
+            saveCart();
+            renderCart();
+            showToast(`«${itemName}» добавлено в корзину`);
+        }
+
+        function updateCartQty(id, delta) {
+            const item = cartItems.find((i) => i.id === id);
+            if (!item) return;
+            item.qty = Math.max(1, item.qty + delta);
+            saveCart();
+            renderCart();
+        }
+
+        function removeCartItem(id) {
+            cartItems = cartItems.filter((i) => i.id !== id);
+            saveCart();
+            renderCart();
+        }
+
+        function clearCart() {
+            if (cartItems.length === 0) return;
+            cartItems = [];
+            saveCart();
+            renderCart();
+            showToast('Корзина очищена');
+        }
+
+        function calcCartItem(item, usdRate, cnyRate) {
+            const productRub = item.productPriceCny * cnyRate;
+            const chinaRub = item.chinaDeliveryCny * cnyRate;
+            const intlUsd = item.weight * item.ratePerKg;
+            const cdekUsd = item.weight * item.cdekRateUsd;
+            const unitRub = productRub + chinaRub + (intlUsd + cdekUsd) * usdRate;
+            const unitUsd = unitRub / usdRate;
+
+            return {
+                unitRub,
+                unitUsd,
+                intlUsd: intlUsd * item.qty,
+                cdekUsd: cdekUsd * item.qty,
+                totalRub: unitRub * item.qty,
+                totalUsd: unitUsd * item.qty,
+                totalWeight: item.weight * item.qty
+            };
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderCart() {
+            const listEl = $('cart-items-list');
+            const summaryEl = $('cart-summary');
+            const badgeEl = $('cart-badge');
+
+            const usdRate = Math.max(0.01, readNum('usd-rate', DEFAULTS.usdRate));
+            const cnyRate = Math.max(0.01, readNum('cny-rate', DEFAULTS.cnyRate));
+
+            const totalQty = cartItems.reduce((sum, item) => sum + item.qty, 0);
+            badgeEl.textContent = totalQty;
+
+            if (cartItems.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-10 px-4 rounded-2xl bg-[#141a24] border border-dashed border-[#222c3c]">
+                        <div class="w-12 h-12 mx-auto rounded-2xl bg-[#00ff88]/10 border border-[#00ff88]/40 text-[#00ff88] flex items-center justify-center mb-3">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                            </svg>
+                        </div>
+                        <p class="text-sm font-semibold text-[#f1f5f9]">Корзина пока пуста</p>
+                        <p class="text-xs text-[#94a3b8] mt-1">Рассчитайте товар и нажмите «Добавить в корзину».</p>
+                    </div>
+                `;
+                summaryEl.classList.add('hidden');
+                return;
+            }
+
+            let grandWeight = 0;
+            let grandRub = 0;
+            let grandUsd = 0;
+
+            listEl.innerHTML = cartItems.map((item) => {
+                const res = calcCartItem(item, usdRate, cnyRate);
+                grandWeight += res.totalWeight;
+                grandRub += res.totalRub;
+                grandUsd += res.totalUsd;
+
+                return `
+                    <div class="p-4 rounded-2xl border border-[#222c3c] bg-[#141a24] hover:border-[#00ff88]/40 transition space-y-3">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="font-bold text-[#f1f5f9] text-sm truncate">${escapeHtml(item.name)}</div>
+                                <div class="text-xs text-[#94a3b8] mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5">
+                                    <span>${escapeHtml(item.methodLabel)} (${escapeHtml(item.methodDays)})</span>
+                                    <span>•</span>
+                                    <span>${fmtNum(item.weight, 1)} кг</span>
+                                    <span>•</span>
+                                    <span>${fmtCny(item.productPriceCny)}</span>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onclick="removeCartItem('${item.id}')"
+                                class="neon-btn text-rose-400 bg-[#0d121a] p-1.5 rounded-lg cursor-pointer shrink-0"
+                                title="Удалить позицию"
+                                aria-label="Удалить позицию"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#222c3c]">
+                            <div class="text-xs text-[#94a3b8]">
+                                Дост. Китай: ${fmtCny(item.chinaDeliveryCny)} • Тариф: $${item.ratePerKg}/кг • СДЭК: $${item.cdekRateUsd}/кг
+                            </div>
+
+                            <div class="flex items-center gap-3 ml-auto">
+                                <div class="inline-flex items-center gap-1.5">
+                                    <button
+                                        type="button"
+                                        onclick="updateCartQty('${item.id}', -1)"
+                                        class="neon-btn w-8 h-8 rounded-lg bg-[#0d121a] text-[#00ff88] font-bold text-base flex items-center justify-center cursor-pointer"
+                                        aria-label="Уменьшить количество"
+                                    >−</button>
+                                    <span class="w-8 text-center text-sm font-bold text-[#f1f5f9]">${item.qty}</span>
+                                    <button
+                                        type="button"
+                                        onclick="updateCartQty('${item.id}', 1)"
+                                        class="neon-btn w-8 h-8 rounded-lg bg-[#0d121a] text-[#00ff88] font-bold text-base flex items-center justify-center cursor-pointer"
+                                        aria-label="Увеличить количество"
+                                    >+</button>
+                                </div>
+
+                                <div class="text-right min-w-[92px]">
+                                    <div class="text-sm font-extrabold text-[#00ff88]">${fmtRub(res.totalRub)}</div>
+                                    <div class="text-[11px] font-semibold text-[#94a3b8]">${fmtUsd(res.totalUsd)}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            $('cart-total-qty').textContent = `${totalQty} шт.`;
+            $('cart-total-weight').textContent = `${fmtNum(grandWeight, 1)} кг`;
+            $('cart-total-rub').textContent = fmtRub(grandRub);
+            $('cart-total-usd').textContent = fmtUsd(grandUsd);
+            summaryEl.classList.remove('hidden');
+        }
+
+        function copyCartSummary() {
+            if (cartItems.length === 0) return;
+            const usdRate = Math.max(0.01, readNum('usd-rate', DEFAULTS.usdRate));
+            const cnyRate = Math.max(0.01, readNum('cny-rate', DEFAULTS.cnyRate));
+
+            let grandWeight = 0;
+            let grandRub = 0;
+            let grandUsd = 0;
+            const lines = ['NPS Logistics — Сводка корзины'];
+
+            cartItems.forEach((item, index) => {
+                const res = calcCartItem(item, usdRate, cnyRate);
+                grandWeight += res.totalWeight;
+                grandRub += res.totalRub;
+                grandUsd += res.totalUsd;
+                lines.push(
+                    `${index + 1}. ${item.name} — ${item.qty} шт. (${fmtNum(res.totalWeight, 1)} кг, ${item.methodLabel}) = ${fmtRub(res.totalRub)} (${fmtUsd(res.totalUsd)})`
+                );
+            });
+
+            lines.push('------------------------------');
+            lines.push(`Курсы: 1 USD = ${usdRate} ₽, 1 CNY = ${cnyRate} ₽`);
+            lines.push(`Общий вес: ${fmtNum(grandWeight, 1)} кг`);
+            lines.push(`ИТОГО ПО КОРЗИНЕ: ${fmtRub(grandRub)} (${fmtUsd(grandUsd)})`);
+
+            copyTextToClipboard(lines.join('\n'), 'Сводка корзины скопирована');
+        }
+
+        function escapeCsvCell(val) {
+            const str = String(val ?? '');
+            return `"${str.replace(/"/g, '""')}"`;
+        }
+
+        function downloadCartCsv() {
+            if (cartItems.length === 0) return;
+            const usdRate = Math.max(0.01, readNum('usd-rate', DEFAULTS.usdRate));
+            const cnyRate = Math.max(0.01, readNum('cny-rate', DEFAULTS.cnyRate));
+
+            const headers = [
+                '№',
+                'Название товара',
+                'Способ доставки',
+                'Срок',
+                'Кол-во (шт.)',
+                'Вес за ед. (кг)',
+                'Общий вес (кг)',
+                'Цена товара (¥)',
+                'Ставка ($/кг)',
+                'Доставка по Китаю (¥)',
+                'Международная доставка ($)',
+                'Доставка СДЭК ($)',
+                'Итого за позицию ($)',
+                'Итого за позицию (₽)',
+                'Курс USD (₽)',
+                'Курс CNY (₽)'
+            ];
+
+            let totalQty = 0;
+            let totalWeight = 0;
+            let totalProductCny = 0;
+            let totalChinaCny = 0;
+            let totalIntlUsd = 0;
+            let totalCdekUsd = 0;
+            let grandUsd = 0;
+            let grandRub = 0;
+
+            const rows = [headers.map(escapeCsvCell).join(';')];
+
+            cartItems.forEach((item, idx) => {
+                const res = calcCartItem(item, usdRate, cnyRate);
+                const itemProductCny = item.productPriceCny * item.qty;
+                const itemChinaCny = item.chinaDeliveryCny * item.qty;
+
+                totalQty += item.qty;
+                totalWeight += res.totalWeight;
+                totalProductCny += itemProductCny;
+                totalChinaCny += itemChinaCny;
+                totalIntlUsd += res.intlUsd;
+                totalCdekUsd += res.cdekUsd;
+                grandUsd += res.totalUsd;
+                grandRub += res.totalRub;
+
+                rows.push([
+                    idx + 1,
+                    item.name,
+                    item.methodLabel,
+                    item.methodDays,
+                    item.qty,
+                    item.weight.toFixed(1),
+                    res.totalWeight.toFixed(1),
+                    itemProductCny.toFixed(0),
+                    item.ratePerKg.toFixed(2),
+                    itemChinaCny.toFixed(0),
+                    res.intlUsd.toFixed(2),
+                    res.cdekUsd.toFixed(2),
+                    res.totalUsd.toFixed(2),
+                    res.totalRub.toFixed(0),
+                    usdRate.toFixed(2),
+                    cnyRate.toFixed(2)
+                ].map(escapeCsvCell).join(';'));
+            });
+
+            rows.push([
+                '',
+                'ИТОГО',
+                '',
+                '',
+                totalQty,
+                '',
+                totalWeight.toFixed(1),
+                totalProductCny.toFixed(0),
+                '',
+                totalChinaCny.toFixed(0),
+                totalIntlUsd.toFixed(2),
+                totalCdekUsd.toFixed(2),
+                grandUsd.toFixed(2),
+                grandRub.toFixed(0),
+                usdRate.toFixed(2),
+                cnyRate.toFixed(2)
+            ].map(escapeCsvCell).join(';'));
+
+            const csvContent = '\uFEFF' + rows.join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const dateStr = new Date().toISOString().slice(0, 10);
+            link.href = url;
+            link.download = `nps-logistics-cart-${dateStr}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('Таблица корзины (.CSV) скачана');
+        }
+
+        function bindRateSync(headerId, tabId) {
+            const headerInput = $(headerId);
+            const tabInput = $(tabId);
+
+            headerInput.addEventListener('input', () => {
+                tabInput.value = headerInput.value;
+                calculate();
+            });
+            tabInput.addEventListener('input', () => {
+                headerInput.value = tabInput.value;
+                calculate();
+            });
+        }
+
+        function initNeonSteppers() {
+            let holdTimeout = null;
+            let holdInterval = null;
+
+            function stopHold() {
+                clearTimeout(holdTimeout);
+                clearInterval(holdInterval);
+            }
+
+            function stepInput(stepper, direction) {
+                const targetId = stepper.dataset.target;
+                const input = $(targetId);
+                if (!input) return;
+
+                const step = parseFloat(stepper.dataset.step) || 1;
+                const min = parseFloat(stepper.dataset.min) || 0;
+                const decimals = parseInt(stepper.dataset.decimals, 10) || 0;
+
+                let current = parseFloat(String(input.value).replace(',', '.'));
+                if (!Number.isFinite(current)) current = min;
+
+                let next = current + direction * step;
+                if (next < min) next = min;
+
+                const factor = Math.pow(10, decimals);
+                next = Math.round(next * factor) / factor;
+                input.value = decimals > 0 ? next.toFixed(decimals) : String(next);
+
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+
+            document.querySelectorAll('.neon-stepper').forEach((stepper) => {
+                const upBtn = stepper.querySelector('.step-up');
+                const downBtn = stepper.querySelector('.step-down');
+
+                const bindBtn = (btn, dir) => {
+                    if (!btn) return;
+                    const start = (e) => {
+                        e.preventDefault();
+                        stopHold();
+                        stepInput(stepper, dir);
+                        holdTimeout = setTimeout(() => {
+                            holdInterval = setInterval(() => stepInput(stepper, dir), 75);
+                        }, 360);
+                    };
+                    btn.addEventListener('mousedown', start);
+                    btn.addEventListener('touchstart', start, { passive: false });
+                    btn.addEventListener('mouseup', stopHold);
+                    btn.addEventListener('mouseleave', stopHold);
+                    btn.addEventListener('touchend', stopHold);
+                    btn.addEventListener('touchcancel', stopHold);
+                };
+
+                bindBtn(upBtn, 1);
+                bindBtn(downBtn, -1);
+            });
+
+            window.addEventListener('mouseup', stopHold);
+            window.addEventListener('touchend', stopHold);
+        }
+
+        function dismissSplash() {
+            if (splashDismissed) return;
+            splashDismissed = true;
+            clearTimeout(splashTimer);
+            const splash = $('splash-screen');
+            if (splash) {
+                splash.classList.add('splash-exit');
+                setTimeout(() => {
+                    splash.style.display = 'none';
+                }, 650);
+            }
+            mascotSpeak(MASCOT_MESSAGES[currentTab] || MASCOT_MESSAGES.params);
+        }
+
+        function scheduleSplashDismiss() {
+            clearTimeout(splashTimer);
+            splashTimer = setTimeout(dismissSplash, 1400);
+        }
+
+        /* Непрерывный фоновый трафик маленьких пиксельных фур с прицепами */
+        function prefersReducedMotion() {
+            return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        }
+
+        function createMiniTruckSvg(isRtl) {
+            const accent = isRtl ? '#38bdf8' : '#00ff88';
+            const cabFill = isRtl ? '#0284c7' : '#00ff88';
+            return `
+                <svg viewBox="0 0 96 28" class="pixel-svg w-full h-auto block" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="0" y="18" width="7" height="2" fill="${accent}" opacity="0.55"/>
+                    <rect x="4" y="21" width="9" height="2" fill="${accent}" opacity="0.3"/>
+                    <rect x="16" y="4" width="50" height="16" fill="#0f172a"/>
+                    <rect x="17" y="5" width="48" height="14" fill="#1e293b"/>
+                    <rect x="18" y="6" width="46" height="3" fill="#334155"/>
+                    <rect x="18" y="11" width="46" height="2" fill="${accent}"/>
+                    <rect x="22" y="14" width="14" height="3" fill="${accent}" opacity="0.8"/>
+                    <rect x="39" y="14" width="20" height="3" fill="#e2e8f0" opacity="0.75"/>
+                    <rect x="66" y="16" width="4" height="3" fill="#475569"/>
+                    <rect x="70" y="8" width="14" height="12" fill="#0f172a"/>
+                    <rect x="71" y="9" width="12" height="10" fill="${cabFill}"/>
+                    <rect x="84" y="12" width="7" height="8" fill="#0f172a"/>
+                    <rect x="84" y="13" width="6" height="6" fill="#10b981"/>
+                    <rect x="78" y="10" width="5" height="5" fill="#0f172a"/>
+                    <rect x="79" y="11" width="3" height="3" fill="#bae6fd"/>
+                    <rect x="90" y="16" width="2" height="3" fill="#fef08a"/>
+                    <rect x="22" y="19" width="7" height="7" fill="#090b10"/>
+                    <rect x="24" y="21" width="3" height="3" fill="#94a3b8"/>
+                    <rect x="32" y="19" width="7" height="7" fill="#090b10"/>
+                    <rect x="34" y="21" width="3" height="3" fill="#94a3b8"/>
+                    <rect x="54" y="19" width="7" height="7" fill="#090b10"/>
+                    <rect x="56" y="21" width="3" height="3" fill="#94a3b8"/>
+                    <rect x="72" y="19" width="7" height="7" fill="#090b10"/>
+                    <rect x="74" y="21" width="3" height="3" fill="#94a3b8"/>
+                    <rect x="83" y="19" width="7" height="7" fill="#090b10"/>
+                    <rect x="85" y="21" width="3" height="3" fill="#94a3b8"/>
+                </svg>
+            `;
+        }
+
+        function spawnMiniTruck(initialProgress = null) {
+            const layer = $('truck-bg-layer');
+            if (!layer || prefersReducedMotion()) return;
+
+            const lanes = [
+                { bottomVh: 11, widthPx: 148, durationMs: 9200, opacity: 0.44, dir: 'ltr' },
+                { bottomVh: 22, widthPx: 118, durationMs: 12400, opacity: 0.34, dir: 'rtl' },
+                { bottomVh: 36, widthPx: 96,  durationMs: 15200, opacity: 0.25, dir: 'ltr' },
+                { bottomVh: 54, widthPx: 82,  durationMs: 17600, opacity: 0.20, dir: 'rtl' },
+                { bottomVh: 72, widthPx: 108, durationMs: 13600, opacity: 0.28, dir: 'ltr' },
+                { bottomVh: 85, widthPx: 134, durationMs: 10600, opacity: 0.36, dir: 'rtl' }
+            ];
+
+            const lane = lanes[Math.floor(Math.random() * lanes.length)];
+            const isRtl = lane.dir === 'rtl';
+            const vw = window.innerWidth || 1280;
+            const margin = lane.widthPx + 80;
+
+            const truck = document.createElement('div');
+            truck.className = `mini-truck ${isRtl ? 'mini-truck--rtl' : 'mini-truck--ltr'}`;
+            truck.style.bottom = `${lane.bottomVh}vh`;
+            truck.style.width = `${lane.widthPx}px`;
+            truck.style.setProperty('--truck-opacity', String(lane.opacity));
+            truck.style.setProperty('--start-x', isRtl ? `${vw + margin}px` : `${-margin}px`);
+            truck.style.setProperty('--end-x', isRtl ? `${-margin}px` : `${vw + margin}px`);
+            truck.innerHTML = createMiniTruckSvg(isRtl);
+
+            const animName = isRtl ? 'miniTruckDriveRtl' : 'miniTruckDriveLtr';
+            const duration = lane.durationMs * (0.88 + Math.random() * 0.28);
+            truck.style.animation = `${animName} ${Math.round(duration)}ms linear forwards`;
+
+            if (typeof initialProgress === 'number' && initialProgress > 0 && initialProgress < 1) {
+                truck.style.animationDelay = `-${Math.round(duration * initialProgress)}ms`;
+            }
+
+            layer.appendChild(truck);
+
+            const remaining = typeof initialProgress === 'number'
+                ? duration * (1 - initialProgress) + 250
+                : duration + 250;
+
+            setTimeout(() => {
+                if (truck.parentElement) truck.parentElement.removeChild(truck);
+            }, remaining);
+        }
+
+        function initTruckTraffic() {
+            if (trafficInitialized || prefersReducedMotion()) return;
+            trafficInitialized = true;
+
+            [0.12, 0.35, 0.58, 0.78, 0.24, 0.66].forEach((progress) => {
+                spawnMiniTruck(progress);
+            });
+
+            clearInterval(trafficSpawnTimer);
+            trafficSpawnTimer = setInterval(() => {
+                if (document.hidden || prefersReducedMotion()) return;
+                const layer = $('truck-bg-layer');
+                if (layer && layer.childElementCount < 10) {
+                    spawnMiniTruck(null);
+                }
+            }, 1900);
+        }
+
+        function init() {
+            scheduleSplashDismiss();
+            initTruckTraffic();
+            loadCart();
+            bindRateSync('header-usd-rate', 'usd-rate');
+            bindRateSync('header-cny-rate', 'cny-rate');
+            initNeonSteppers();
+
+            document.querySelectorAll('input[name="shipping-method"]').forEach((radio) => {
+                radio.addEventListener('change', () => {
+                    const preset = METHOD_PRESETS[radio.value];
+                    if (preset) $('rate-per-kg').value = preset.rateKg;
+                    calculate();
+                });
+            });
+
+            ['product-name', 'cargo-weight', 'product-price-cny', 'rate-per-kg', 'cdek-rate-usd', 'china-delivery-cny'].forEach((id) => {
+                const el = $(id);
+                if (el) {
+                    el.addEventListener('input', calculate);
+                    el.addEventListener('change', calculate);
+                }
+            });
+
+            calculate();
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
